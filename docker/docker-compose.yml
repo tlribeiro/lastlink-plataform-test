@@ -1,0 +1,116 @@
+name: last-link-services
+
+services:
+  # ============================================
+  # PostgreSQL - Application database
+  # ============================================
+  postgres:
+    container_name: lastlink-postgres
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lastlink}
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      POSTGRES_DB: ${POSTGRES_DB:-lastlink_receivables}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    networks:
+      lastlink:
+        aliases:
+          - postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lastlink}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  # ============================================
+  # SQL Server 2022 - Backend storage for the emulator
+  # Runs via Rosetta on Mac ARM, native on Windows/Linux
+  # ============================================
+  mssql:
+    container_name: servicebus-mssql
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: ${ACCEPT_EULA}
+      MSSQL_SA_PASSWORD: "${SQL_PASSWORD}"
+    networks:
+      lastlink:
+        aliases:
+          - mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -Q 'SELECT 1' 2>/dev/null || bash -c '(echo > /dev/tcp/localhost/1433) 2>/dev/null'"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 40s
+    volumes:
+      - mssql-data:/var/opt/mssql
+    restart: unless-stopped
+
+  # ============================================
+  # Azure Service Bus Emulator
+  # ============================================
+  servicebus-emulator:
+    container_name: servicebus-emulator
+    image: mcr.microsoft.com/azure-messaging/servicebus-emulator:latest
+    pull_policy: always
+    mem_limit: 2g
+    volumes:
+      - ./servicebus/Config.json:/ServiceBus_Emulator/ConfigFiles/Config.json:ro
+    ports:
+      - "5672:5672"       # AMQP - messaging protocol
+      - "${EMULATOR_HTTP_PORT:-5300}:${EMULATOR_HTTP_PORT:-5300}"  # Management/Health API
+    environment:
+      SQL_SERVER: mssql
+      MSSQL_SA_PASSWORD: "${SQL_PASSWORD}"
+      ACCEPT_EULA: ${ACCEPT_EULA}
+      SQL_WAIT_INTERVAL: ${SQL_WAIT_INTERVAL:-30}
+      EMULATOR_HTTP_PORT: ${EMULATOR_HTTP_PORT:-5300}
+    depends_on:
+      - mssql
+    networks:
+      lastlink:
+        aliases:
+          - sb-emulator
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:${EMULATOR_HTTP_PORT:-5300}/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 120s
+    restart: unless-stopped
+
+  # ============================================
+  # Aspire Dashboard - Observabilidade (Traces, Metrics, Logs)
+  # ============================================
+  aspire-dashboard:
+    container_name: lastlink-aspire-dashboard
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:9.0
+    ports:
+      - "18888:18888"   # Dashboard UI
+      - "4317:18889"    # OTLP gRPC (mapeado para 4317 que as APIs já usam)
+    environment:
+      DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
+      ASPIRE_ALLOW_UNSECURED_TRANSPORT: "true"
+      Dashboard__Frontend__AuthMode: "Unsecured"
+      Dashboard__Otlp__AuthMode: "Unsecured"
+    networks:
+      lastlink:
+        aliases:
+          - aspire-dashboard
+    restart: unless-stopped
+
+networks:
+  lastlink:
+    driver: bridge
+
+volumes:
+  postgres-data:
+    driver: local
+  mssql-data:
+    driver: local

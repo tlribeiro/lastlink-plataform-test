@@ -1,0 +1,64 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{262AD643-12A7-4318-8C9E-FD10F5F51324}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LastLink.Receivables.Domain", "src\LastLink.Receivables.Domain\LastLink.Receivables.Domain.csproj", "{6738DED6-EB24-405B-8A18-066CA8E7F62A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LastLink.Receivables.Application", "src\LastLink.Receivables.Application\LastLink.Receivables.Application.csproj", "{910C610E-B4FF-4553-9FFA-E41E1AF46611}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LastLink.Receivables.Infrastructure", "src\LastLink.Receivables.Infrastructure\LastLink.Receivables.Infrastructure.csproj", "{F446BC09-171E-4C19-B478-9A2E0A66F4C5}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LastLink.Receivables.Api", "src\LastLink.Receivables.Api\LastLink.Receivables.Api.csproj", "{BD992292-E6A6-448E-9C38-192DB98060CA}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0956A547-0981-418C-AECA-3C939877AC83}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LastLink.Receivables.UnitTests", "tests\LastLink.Receivables.UnitTests\LastLink.Receivables.UnitTests.csproj", "{88DCEAB1-E65A-4CA6-BF3F-DCE8EA726EF6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LastLink.Receivables.IntegrationTests", "tests\LastLink.Receivables.IntegrationTests\LastLink.Receivables.IntegrationTests.csproj", "{7379F5DD-2EB3-437A-9204-90FF46EA9519}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{6738DED6-EB24-405B-8A18-066CA8E7F62A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6738DED6-EB24-405B-8A18-066CA8E7F62A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6738DED6-EB24-405B-8A18-066CA8E7F62A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6738DED6-EB24-405B-8A18-066CA8E7F62A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{910C610E-B4FF-4553-9FFA-E41E1AF46611}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{910C610E-B4FF-4553-9FFA-E41E1AF46611}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{910C610E-B4FF-4553-9FFA-E41E1AF46611}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{910C610E-B4FF-4553-9FFA-E41E1AF46611}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F446BC09-171E-4C19-B478-9A2E0A66F4C5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F446BC09-171E-4C19-B478-9A2E0A66F4C5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F446BC09-171E-4C19-B478-9A2E0A66F4C5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F446BC09-171E-4C19-B478-9A2E0A66F4C5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BD992292-E6A6-448E-9C38-192DB98060CA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BD992292-E6A6-448E-9C38-192DB98060CA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BD992292-E6A6-448E-9C38-192DB98060CA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BD992292-E6A6-448E-9C38-192DB98060CA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{88DCEAB1-E65A-4CA6-BF3F-DCE8EA726EF6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{88DCEAB1-E65A-4CA6-BF3F-DCE8EA726EF6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{88DCEAB1-E65A-4CA6-BF3F-DCE8EA726EF6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{88DCEAB1-E65A-4CA6-BF3F-DCE8EA726EF6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7379F5DD-2EB3-437A-9204-90FF46EA9519}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7379F5DD-2EB3-437A-9204-90FF46EA9519}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7379F5DD-2EB3-437A-9204-90FF46EA9519}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7379F5DD-2EB3-437A-9204-90FF46EA9519}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{6738DED6-EB24-405B-8A18-066CA8E7F62A} = {262AD643-12A7-4318-8C9E-FD10F5F51324}
+		{910C610E-B4FF-4553-9FFA-E41E1AF46611} = {262AD643-12A7-4318-8C9E-FD10F5F51324}
+		{F446BC09-171E-4C19-B478-9A2E0A66F4C5} = {262AD643-12A7-4318-8C9E-FD10F5F51324}
+		{BD992292-E6A6-448E-9C38-192DB98060CA} = {262AD643-12A7-4318-8C9E-FD10F5F51324}
+		{88DCEAB1-E65A-4CA6-BF3F-DCE8EA726EF6} = {0956A547-0981-418C-AECA-3C939877AC83}
+		{7379F5DD-2EB3-437A-9204-90FF46EA9519} = {0956A547-0981-418C-AECA-3C939877AC83}
+	EndGlobalSection
+EndGlobal

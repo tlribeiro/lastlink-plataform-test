@@ -1,0 +1,885 @@
+{
+  "info": {
+    "name": "Last Link - E2E Tests",
+    "description": "Testes end-to-end da plataforma Last Link.\n\nExecuta o fluxo completo: autenticação, saldos, antecipações (criar, cancelar, aprovar, recusar), histórico, listagem paginada, taxas e health check.\n\nRequer as APIs Identity (5029) e Receivables (5028) rodando.\n\nUse o environment \"Last Link - Local\" para configurar URLs e credenciais.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [],
+  "item": [
+    {
+      "name": "01 - Autenticação",
+      "item": [
+        {
+          "name": "01.1 - Login Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login admin retorna 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Resposta contém token JWT', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.token).to.be.a('string').and.not.empty;",
+                  "    pm.environment.set('admin_token', json.token);",
+                  "});",
+                  "",
+                  "pm.test('Role é Admin', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.role).to.eql('Admin');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{identity_url}}/auth/login",
+              "host": ["{{identity_url}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "01.2 - Login Creator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login creator retorna 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Resposta contém token JWT', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.token).to.be.a('string').and.not.empty;",
+                  "    pm.environment.set('creator_token', json.token);",
+                  "});",
+                  "",
+                  "pm.test('Role é Creator', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.role).to.eql('Creator');",
+                  "});",
+                  "",
+                  "// Extrair creator_id do token JWT",
+                  "var token = pm.response.json().token;",
+                  "var payload = JSON.parse(atob(token.split('.')[1]));",
+                  "pm.environment.set('creator_id', payload.sub);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{creator_email}}\",\n  \"password\": \"{{creator_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{identity_url}}/auth/login",
+              "host": ["{{identity_url}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "01.3 - Sem token retorna 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Requisição sem token retorna 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{receivables_url}}/balance/{{creator_id}}",
+              "host": ["{{receivables_url}}"],
+              "path": ["balance", "{{creator_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Saldo",
+      "item": [
+        {
+          "name": "02.1 - Admin cria saldo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Admin cria saldo retorna 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Saldo pendente é 5000', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.pending_balance).to.eql(5000);",
+                  "});",
+                  "",
+                  "pm.test('Moeda é BRL', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.currency).to.eql('BRL');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"creator_id\": \"{{creator_id}}\",\n  \"creator_name\": \"{{creator_name}}\",\n  \"pending_balance\": 5000\n}"
+            },
+            "url": {
+              "raw": "{{receivables_url}}/balance",
+              "host": ["{{receivables_url}}"],
+              "path": ["balance"]
+            }
+          }
+        },
+        {
+          "name": "02.2 - Creator consulta próprio saldo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Creator consulta saldo retorna 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Creator name está correto', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.creator_name).to.eql(pm.environment.get('creator_name'));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{creator_token}}" }
+            ],
+            "url": {
+              "raw": "{{receivables_url}}/balance/{{creator_id}}",
+              "host": ["{{receivables_url}}"],
+              "path": ["balance", "{{creator_id}}"]
+            }
+          }
+        },
+        {
+          "name": "02.3 - Creator não acessa saldo de outro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Creator não acessa saldo de outro retorna 403', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{creator_token}}" }
+            ],
+            "url": {
+              "raw": "{{receivables_url}}/balance/00000000-0000-0000-0000-000000000001",
+              "host": ["{{receivables_url}}"],
+              "path": ["balance", "00000000-0000-0000-0000-000000000001"]
+            }
+          }
+        },
+        {
+          "name": "02.4 - Admin acessa saldo de qualquer creator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Admin acessa saldo de qualquer creator retorna 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "url": {
+              "raw": "{{receivables_url}}/balance/{{creator_id}}",
+              "host": ["{{receivables_url}}"],
+              "path": ["balance", "{{creator_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Antecipação: validações",
+      "item": [
+        {
+          "name": "03.1 - Bloquear valor abaixo de R$ 100",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Valor abaixo de R$ 100 retorna 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{creator_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"creator_id\": \"{{creator_id}}\",\n  \"amount\": 50\n}"
+            },
+            "url": {
+              "raw": "{{receivables_url}}/advance",
+              "host": ["{{receivables_url}}"],
+              "path": ["advance"]
+            }
+          }
+        },
+        {
+          "name": "03.2 - Creator não cria antecipação para outro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Creator não cria antecipação para outro retorna 403', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{creator_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"creator_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"amount\": 500\n}"
+            },
+            "url": {
+              "raw": "{{receivables_url}}/advance",
+              "host": ["{{receivables_url}}"],
+              "path": ["advance"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Antecipação: criar e cancelar",
+      "item": [
+        {
+          "name": "04.1 - Creator cria antecipação",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Criar antecipação retorna 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Status é Pending', function () {",
+                  "    pm.expect(pm.response.json().status).to.eql('Pending');",
+                  "});",
+                  "",
+                  "pm.test('Taxa é 5% (R$ 50)', function () {",
+                  "    pm.expect(pm.response.json().fee_amount).to.eql(50);",
+                  "});",
+                  "",
+                  "pm.test('Valor líquido é R$ 950', function () {",
+                  "    pm.expect(pm.response.json().net_amount).to.eql(950);",
+                  "});",
+                  "",
+                  "pm.environment.set('advance_id', pm.response.json().id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{creator_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"creator_id\": \"{{creator_id}}\",\n  \"amount\": 1000\n}"
+            },
+            "url": {
+              "raw": "{{receivables_url}}/advance",
+              "host": ["{{receivables_url}}"],
+              "path": ["advance"]
+            }
+          }
+        },
+        {
+          "name": "04.2 - Creator cancela antecipação",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Cancelar antecipação retorna 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Status é Cancelled', function () {",
+                  "    pm.expect(pm.response.json().status).to.eql('Cancelled');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{creator_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Mudei de ideia\"\n}"
+            },
+            "url": {
+              "raw": "{{receivables_url}}/advance/{{advance_id}}/cancel",
+              "host": ["{{receivables_url}}"],
+              "path": ["advance", "{{advance_id}}", "cancel"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Antecipação: aprovar e recusar",
+      "item": [
+        {
+          "name": "05.1 - Creator cria antecipação para aprovar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Criar antecipação retorna 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.environment.set('advance_approve_id', pm.response.json().id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{creator_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"creator_id\": \"{{creator_id}}\",\n  \"amount\": 500\n}"
+            },
+            "url": {
+              "raw": "{{receivables_url}}/advance",
+              "host": ["{{receivables_url}}"],
+              "path": ["advance"]
+            }
+          }
+        },
+        {
+          "name": "05.2 - Creator não pode aprovar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Creator não pode aprovar retorna 403', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{creator_token}}" }
+            ],
+            "url": {
+              "raw": "{{receivables_url}}/advance/{{advance_approve_id}}/approve",
+              "host": ["{{receivables_url}}"],
+              "path": ["advance", "{{advance_approve_id}}", "approve"]
+            }
+          }
+        },
+        {
+          "name": "05.3 - Admin aprova antecipação",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Admin aprova retorna 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Status é Approved', function () {",
+                  "    pm.expect(pm.response.json().status).to.eql('Approved');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "url": {
+              "raw": "{{receivables_url}}/advance/{{advance_approve_id}}/approve",
+              "host": ["{{receivables_url}}"],
+              "path": ["advance", "{{advance_approve_id}}", "approve"]
+            }
+          }
+        },
+        {
+          "name": "05.4 - Creator cria antecipação para recusar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Criar antecipação retorna 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.environment.set('advance_reject_id', pm.response.json().id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{creator_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"creator_id\": \"{{creator_id}}\",\n  \"amount\": 200\n}"
+            },
+            "url": {
+              "raw": "{{receivables_url}}/advance",
+              "host": ["{{receivables_url}}"],
+              "path": ["advance"]
+            }
+          }
+        },
+        {
+          "name": "05.5 - Creator não pode recusar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Creator não pode recusar retorna 403', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{creator_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Motivo\"\n}"
+            },
+            "url": {
+              "raw": "{{receivables_url}}/advance/{{advance_reject_id}}/reject",
+              "host": ["{{receivables_url}}"],
+              "path": ["advance", "{{advance_reject_id}}", "reject"]
+            }
+          }
+        },
+        {
+          "name": "05.6 - Admin recusa antecipação",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Admin recusa retorna 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Status é Rejected', function () {",
+                  "    pm.expect(pm.response.json().status).to.eql('Rejected');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Documentação insuficiente\"\n}"
+            },
+            "url": {
+              "raw": "{{receivables_url}}/advance/{{advance_reject_id}}/reject",
+              "host": ["{{receivables_url}}"],
+              "path": ["advance", "{{advance_reject_id}}", "reject"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Antecipação: histórico",
+      "item": [
+        {
+          "name": "06.1 - Consultar histórico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Consultar histórico retorna 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Histórico tem pelo menos 2 entradas', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.length).to.be.at.least(2);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{creator_token}}" }
+            ],
+            "url": {
+              "raw": "{{receivables_url}}/advance/{{advance_approve_id}}/histories",
+              "host": ["{{receivables_url}}"],
+              "path": ["advance", "{{advance_approve_id}}", "histories"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Antecipação: listagem paginada",
+      "item": [
+        {
+          "name": "07.1 - Creator lista próprias antecipações",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Creator lista antecipações retorna 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Página 1', function () {",
+                  "    pm.expect(pm.response.json().page).to.eql(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{creator_token}}" }
+            ],
+            "url": {
+              "raw": "{{receivables_url}}/advance?page=1&page_size=10",
+              "host": ["{{receivables_url}}"],
+              "path": ["advance"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "page_size", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "07.2 - Admin lista todas antecipações",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Admin lista antecipações retorna 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Page size é 5', function () {",
+                  "    pm.expect(pm.response.json().page_size).to.eql(5);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "url": {
+              "raw": "{{receivables_url}}/advance?page=1&page_size=5",
+              "host": ["{{receivables_url}}"],
+              "path": ["advance"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "page_size", "value": "5" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "07.3 - Page size acima de 100 limita em 100",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Retorna 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Page size limitado a 100', function () {",
+                  "    pm.expect(pm.response.json().page_size).to.eql(100);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "url": {
+              "raw": "{{receivables_url}}/advance?page_size=200",
+              "host": ["{{receivables_url}}"],
+              "path": ["advance"],
+              "query": [
+                { "key": "page_size", "value": "200" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - Taxas",
+      "item": [
+        {
+          "name": "08.1 - Creator consulta própria taxa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Creator consulta taxa retorna 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{creator_token}}" }
+            ],
+            "url": {
+              "raw": "{{receivables_url}}/tax/{{creator_id}}",
+              "host": ["{{receivables_url}}"],
+              "path": ["tax", "{{creator_id}}"]
+            }
+          }
+        },
+        {
+          "name": "08.2 - Creator não lista todas as taxas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Creator não lista todas as taxas retorna 403', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{creator_token}}" }
+            ],
+            "url": {
+              "raw": "{{receivables_url}}/tax",
+              "host": ["{{receivables_url}}"],
+              "path": ["tax"]
+            }
+          }
+        },
+        {
+          "name": "08.3 - Admin lista todas as taxas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Admin lista taxas retorna 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "url": {
+              "raw": "{{receivables_url}}/tax",
+              "host": ["{{receivables_url}}"],
+              "path": ["tax"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 - Health Check",
+      "item": [
+        {
+          "name": "09.1 - Health check público",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Health check retorna 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Status é Healthy', function () {",
+                  "    pm.expect(pm.response.json().status).to.eql('Healthy');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{receivables_url}}/health",
+              "host": ["{{receivables_url}}"],
+              "path": ["health"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
